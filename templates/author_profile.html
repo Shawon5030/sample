@@ -1,0 +1,166 @@
+{% extends "base.html" %} {% load static %} {% block body %}
+<h1 class="text-center">Author's Profile</h1>
+<section class="container user-info gap-5">
+  <div class="d-flex flex-column">
+    <div class="d-flex gap-2 gap-md-5">
+
+      <img
+        class="rounded-circle border"
+        src="{{ author_name.profile.get_profile_pic }}"
+        style="
+          width: 100px;
+          height: 100px;
+          object-fit: cover;
+          margin-bottom: 20px;
+        "
+      />
+      <div class="d-flex flex-column">
+        <h4 style="margin-bottom: 0">{{author_name.profile.full_name}}</h4>
+        <p><i class="fa-solid fa-at"></i> {{author_name.username}}</p>
+      </div>
+    </div>
+
+    <p><i class="fa-regular fa-clipboard"></i> {{author_name.profile.bio}}</p>
+
+    <p>
+      <i class="fa-solid fa-cake-candles"></i> {{author_name.profile.birthday}}
+    </p>
+  </div>
+
+  <div class="border-0 border-top border-bottom border-default border-5">
+    <p class="text-danger fw-bold">Total Posts <h4>({{blogs_count}})</h4></p>
+    
+    
+  </div>
+</section>
+
+
+<!-- section main content -->
+
+<section class="main-content">
+  <div class="container-xl">
+    <div class="section-header">
+      <h3 class="section-title">All Posts</h3>
+      <img src="{%static 'images/wave.svg' %}" class="wave" alt="wave" />
+    </div>
+    <div class="row gy-4">
+      <div class="col-lg-12">
+        <div class="row gy-4">
+          {% for post in posts %}
+          <div class="col-md-4">
+            <!-- post -->
+
+            <div class="post post-grid rounded bordered">
+              <div class="thumb top-rounded">
+                <a href="category.html" class="category-badge position-absolute"
+                  >{{post.category}}</a
+                >
+                <span class="post-format">
+                  <i class="icon-picture"></i>
+                </span>
+                <a href="blog-single.html">
+                  <div class="inner">
+                    <img src="{{post.image.url}}" alt="post-title" />
+                  </div>
+                </a>
+              </div>
+              <div class="details">
+                <ul class="meta list-inline mb-0">
+                  <li class="list-inline-item">
+                    <a href="#"
+                      ><img
+                        src="{{ post.author.profile.get_profile_pic }}"
+                        style="height:32px; width: 32px; object-fit:cover; border-radius:50%;"
+                        class="author"
+                        alt="author"
+                      />{{post.author}}</a>
+                  </li>
+                  <li class="list-inline-item">{{post.date}}</li>
+                </ul>
+                <h5 class="post-title mb-3 mt-3">
+                  <a href="{% url 'blog_detail' post.blog_slug %}" title="{{post.title}}">{{post.title|truncatechars:25}}</a>
+                </h5>
+                <p class="excerpt mb-0">{{post.content|truncatechars:30}}</p>
+              </div>
+              <div class="post-bottom clearfix d-flex align-items-center">
+                <div class="social-share me-auto">
+<button
+                        type="button"
+                        id="like-btn-{{ post.blog_slug }}"
+                        class="btn btn-sm btn-dark {% if request.user in post.likes.all %}btn-default{% else %}btn-dark{% endif %}"
+                        data-url="{% url 'like' post.blog_slug %}"
+                        onclick="likePost(this)"
+                      >
+                        <i class="fa-solid fa-thumbs-up"></i>
+                        <span class="like-count">{{ post.total_likes }}</span>
+                      </button>
+                </div>
+                <div class="more-button float-end">
+                  <a href="{% url 'blog_detail' post.blog_slug %}"
+                    ><span class="icon-options"></span
+                  ></a>
+
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <nav>
+          <ul class="pagination justify-content-center">
+            {% if posts.has_previous %}
+            <li class="page-item" aria-current="page">
+              <a class="page-link" href="?page={{posts.previous_page_number}}"
+                >Prev</a
+              >
+            </li>
+            {% endif %} {% for num in posts.paginator.page_range %}
+            <li class="page-item {% if num == posts.number %}active{% endif %}">
+              <a class="page-link" href="?page={{num}}">{{num}}</a>
+            </li>
+            {% endfor %} {% if posts.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{posts.next_page_number}}"
+                >Next</a
+              >
+            </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function likePost(btn) {
+    const url = btn.dataset.url;
+
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": "{{ csrf_token }}",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Network response was not ok");
+        return res.json();
+      })
+      .then((data) => {
+        const countSpan = btn.querySelector(".like-count");
+        countSpan.textContent = data.total_likes;
+        if (data.liked) {
+          btn.classList.add("btn-default");
+          btn.classList.remove("btn-dark");
+        } else {
+          btn.classList.add("btn-dark");
+          btn.classList.remove("btn-default");
+        }
+      })
+      .catch((error) => console.error("Error:", error));
+  }
+</script>
+
+{% endblock body %}
